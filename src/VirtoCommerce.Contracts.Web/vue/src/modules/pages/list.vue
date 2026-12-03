@@ -214,16 +214,17 @@ watch(searchValue, () => pagination.setPage(1));
 watch([sortExpression, searchValue, () => pagination.skip], debounce(load, 300));
 
 async function deleteContracts(list: Contract[]) {
-  if (!(await showConfirmation(t("CONTRACTS.ALERTS.DELETE", { count: list.length })))) return;
-  await closeChildren();
-  try {
-    await (await client()).deleteContract(list.map((x) => x.id!));
-  } catch (e) {
-    showError(errorMessage(e));
-    return;
-  }
-  selection.value = [];
-  await load();
+  await closeChildren(async () => {
+    if (!(await showConfirmation(t("CONTRACTS.ALERTS.DELETE", { count: list.length })))) return;
+    try {
+      await (await client()).deleteContract(list.map((x) => x.id!));
+    } catch (e) {
+      showError(errorMessage(e));
+      return;
+    }
+    selection.value = [];
+    await load();
+  });
 }
 
 const bladeToolbar = ref<IBladeToolbar[]>([
