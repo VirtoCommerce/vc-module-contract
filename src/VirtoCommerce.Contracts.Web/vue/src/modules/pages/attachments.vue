@@ -134,8 +134,7 @@ const bladeToolbar = ref<IBladeToolbar[]>([
     disabled: computed(() => !form.isModified.value),
     async clickHandler() {
       await callParent("setAttachments", clone(list.value));
-      form.setBaseline();
-      await closeSelf();
+      await closeSelf({ force: true });
     },
   },
   {

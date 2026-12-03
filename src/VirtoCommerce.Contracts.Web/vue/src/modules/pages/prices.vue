@@ -87,12 +87,11 @@
         width="110px"
       >
         <template #body="{ data }">
-          <div
+          <VcStatus
             v-if="data.groupState !== 'Base'"
-            class="dash-inline"
+            variant="warning"
+            >{{ $t("CONTRACTS.PRICES.MODIFIED") }}</VcStatus
           >
-            <VcStatus variant="warning">{{ $t("CONTRACTS.PRICES.MODIFIED") }}</VcStatus>
-          </div>
         </template>
       </VcColumn>
     </VcDataTable>

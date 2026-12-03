@@ -215,8 +215,7 @@ const bladeToolbar = ref<IBladeToolbar[]>([
           values: toValues({ ...p, definition: d }),
         })),
       ] as Contract["dynamicProperties"];
-      form.setBaseline();
-      await closeSelf();
+      await closeSelf({ force: true });
     },
   },
   {
