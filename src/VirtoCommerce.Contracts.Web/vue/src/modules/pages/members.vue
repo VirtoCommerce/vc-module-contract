@@ -120,15 +120,16 @@ async function changed() {
 }
 
 async function remove(list: Member[]) {
-  if (!(await showConfirmation(t("CONTRACTS.ALERTS.DELETE_MEMBERS", { count: list.length })))) return;
-  await closeChildren();
-  try {
-    await (await client()).deleteContractMembers({ contractId: options.value!.contractId, memberIds: list.map((m) => m.id!) });
-  } catch (e) {
-    showError(errorMessage(e));
-    return;
-  }
-  await changed();
+  await closeChildren(async () => {
+    if (!(await showConfirmation(t("CONTRACTS.ALERTS.DELETE_MEMBERS", { count: list.length })))) return;
+    try {
+      await (await client()).deleteContractMembers({ contractId: options.value!.contractId, memberIds: list.map((m) => m.id!) });
+    } catch (e) {
+      showError(errorMessage(e));
+      return;
+    }
+    await changed();
+  });
 }
 
 async function addMembers(ids: unknown) {

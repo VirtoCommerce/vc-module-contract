@@ -64,14 +64,13 @@
               width="100px"
             >
               <template #body="{ data }">
-                <div
+                <VcStatus
                   v-if="data.state === 'New' || data.state === 'Updated' || !data.id"
-                  class="dash-inline"
-                >
-                  <VcStatus :variant="data.state === 'Updated' ? 'warning' : 'primary'">{{
+                  :variant="data.state === 'Updated' ? 'warning' : 'primary'"
+                  >{{
                     data.state === "Updated" ? $t("CONTRACTS.PRODUCT_PRICES.STATE_UPDATED") : $t("CONTRACTS.PRODUCT_PRICES.STATE_NEW")
-                  }}</VcStatus>
-                </div>
+                  }}</VcStatus
+                >
               </template>
             </VcColumn>
           </VcDataTable>
@@ -159,9 +158,8 @@ const { loading: saving, action: save } = useAsync(async () => {
     showError(errorMessage(e));
     return;
   }
-  form.setBaseline();
   await callParent("reload");
-  await closeSelf();
+  await closeSelf({ force: true });
 });
 
 async function restore() {
@@ -176,9 +174,8 @@ async function restore() {
     showError(errorMessage(e));
     return;
   }
-  form.setBaseline();
   await callParent("reload");
-  await closeSelf();
+  await closeSelf({ force: true });
 }
 
 const bladeToolbar = ref<IBladeToolbar[]>([
