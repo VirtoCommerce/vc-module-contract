@@ -71,12 +71,11 @@
         always-visible
       >
         <template #body="{ data }">
-          <div
+          <VcStatus
             v-if="data.status"
-            class="dash-inline"
+            :variant="statusVariant(data.status)"
+            >{{ data.status }}</VcStatus
           >
-            <VcStatus :variant="statusVariant(data.status)">{{ data.status }}</VcStatus>
-          </div>
         </template>
       </VcColumn>
     </VcDataTable>
@@ -94,8 +93,8 @@ import {
   usePermissions,
   usePopup,
   useTableSearch,
-  type GlobalFilterConfig,
   type IBladeToolbar,
+  type SearchBarField,
 } from "@vc-shell/framework";
 import { VcBlade, VcColumn, VcDataTable, VcStatus } from "@vc-shell/framework/ui";
 import { computed, ref, watch } from "vue";
@@ -143,29 +142,25 @@ const pagination = useDataTablePagination({ stateKey: "CONTRACTS", pageSize: PAG
 // Vendor is left out: the bar takes fixed options and any contact or organization can be a vendor.
 const { statuses } = useStatuses();
 const filters = ref<{ statuses?: string[]; storeIds?: string[]; onlyActive?: boolean; activeStartDate?: Date; activeEndDate?: Date }>({});
-// the search bar takes toggle fields, which vc-shell 2.13 does not yet type in GlobalFilterConfig
-const globalFilters = computed(
-  () =>
-    [
-      {
-        id: "statuses",
-        label: t("CONTRACTS.FIELDS.STATUS"),
-        filter: { multiple: true, options: statuses.value.map((s) => ({ value: s.id, label: s.title })) },
-      },
-      {
-        id: "storeIds",
-        label: t("CONTRACTS.FIELDS.STORE"),
-        filter: {
-          multiple: true,
-          options: Object.entries(storeNames.value)
-            .map(([value, label]) => ({ value, label }))
-            .sort((a, b) => a.label.localeCompare(b.label)),
-        },
-      },
-      { id: "onlyActive", label: t("CONTRACTS.LIST.FILTERS.ONLY_ACTIVE"), filter: { toggle: true } },
-      { id: "period", label: t("CONTRACTS.LIST.FILTERS.PERIOD"), filter: { range: ["activeStartDate", "activeEndDate"] } },
-    ] as unknown as GlobalFilterConfig[],
-);
+const globalFilters = computed<SearchBarField[]>(() => [
+  {
+    id: "statuses",
+    label: t("CONTRACTS.FIELDS.STATUS"),
+    filter: { multiple: true, options: statuses.value.map((s) => ({ value: s.id, label: s.title })) },
+  },
+  {
+    id: "storeIds",
+    label: t("CONTRACTS.FIELDS.STORE"),
+    filter: {
+      multiple: true,
+      options: Object.entries(storeNames.value)
+        .map(([value, label]) => ({ value, label }))
+        .sort((a, b) => a.label.localeCompare(b.label)),
+    },
+  },
+  { id: "onlyActive", label: t("CONTRACTS.LIST.FILTERS.ONLY_ACTIVE"), filter: { toggle: true } },
+  { id: "period", label: t("CONTRACTS.LIST.FILTERS.PERIOD"), filter: { range: ["activeStartDate", "activeEndDate"] } },
+]);
 
 const asList = (value: unknown) => {
   const values = ([] as string[]).concat((value as string | string[] | undefined) ?? []);
@@ -214,16 +209,17 @@ watch(searchValue, () => pagination.setPage(1));
 watch([sortExpression, searchValue, () => pagination.skip], debounce(load, 300));
 
 async function deleteContracts(list: Contract[]) {
-  if (!(await showConfirmation(t("CONTRACTS.ALERTS.DELETE", { count: list.length })))) return;
-  await closeChildren();
-  try {
-    await (await client()).deleteContract(list.map((x) => x.id!));
-  } catch (e) {
-    showError(errorMessage(e));
-    return;
-  }
-  selection.value = [];
-  await load();
+  await closeChildren(async () => {
+    if (!(await showConfirmation(t("CONTRACTS.ALERTS.DELETE", { count: list.length })))) return;
+    try {
+      await (await client()).deleteContract(list.map((x) => x.id!));
+    } catch (e) {
+      showError(errorMessage(e));
+      return;
+    }
+    selection.value = [];
+    await load();
+  });
 }
 
 const bladeToolbar = ref<IBladeToolbar[]>([

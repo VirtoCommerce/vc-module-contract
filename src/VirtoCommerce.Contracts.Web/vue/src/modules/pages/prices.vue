@@ -87,12 +87,11 @@
         width="110px"
       >
         <template #body="{ data }">
-          <div
+          <VcStatus
             v-if="data.groupState !== 'Base'"
-            class="dash-inline"
+            variant="warning"
+            >{{ $t("CONTRACTS.PRICES.MODIFIED") }}</VcStatus
           >
-            <VcStatus variant="warning">{{ $t("CONTRACTS.PRICES.MODIFIED") }}</VcStatus>
-          </div>
         </template>
       </VcColumn>
     </VcDataTable>
@@ -207,11 +206,12 @@ function openProduct(g: Row) {
 }
 
 async function restore() {
-  if (!(await showConfirmation(t("CONTRACTS.ALERTS.RESTORE_PRODUCTS", { count: selection.value.length })))) return;
-  await closeChildren();
-  const productIds = selection.value.map((g) => g.productId!);
-  await run(async () => (await client()).restoreContractPrices({ contractId: options.value!.contractId, productIds, priceIds: [] }));
-  await changed();
+  await closeChildren(async () => {
+    if (!(await showConfirmation(t("CONTRACTS.ALERTS.RESTORE_PRODUCTS", { count: selection.value.length })))) return;
+    const productIds = selection.value.map((g) => g.productId!);
+    await run(async () => (await client()).restoreContractPrices({ contractId: options.value!.contractId, productIds, priceIds: [] }));
+    await changed();
+  });
 }
 
 const bladeToolbar = ref<IBladeToolbar[]>([
